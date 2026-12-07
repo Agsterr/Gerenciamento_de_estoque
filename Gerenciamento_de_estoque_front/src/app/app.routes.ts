@@ -28,6 +28,7 @@ import { LoginLogsComponent } from './login-logs/login-logs.component';
 import { SugestaoComponent } from './sugestao/sugestao.component';
 import { PesquisaPrecoComponent } from './pesquisa-preco/pesquisa-preco.component';
 import { RegisterComponent } from './register/register.component';
+import { PrimeirosPassosComponent } from './primeiros-passos/primeiros-passos.component';
 
 export const routes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
@@ -48,6 +49,7 @@ export const routes: Routes = [
     children: [
       { path: '', redirectTo: 'inicio', pathMatch: 'full' },
       { path: 'inicio', component: DashboardInicioComponent },
+      { path: 'primeiros-passos', component: PrimeirosPassosComponent },
       { path: 'produtos', component: ProdutoComponent },
       { path: 'categorias', component: CategoriaComponent },
       { path: 'consumidores', component: ConsumersComponent },

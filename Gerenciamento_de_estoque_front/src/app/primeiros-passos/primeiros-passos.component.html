@@ -1,0 +1,330 @@
+<div class="guia">
+  <!-- ============ Início: lista das 3 tarefas ============ -->
+  <section class="cartao boas-vindas" *ngIf="tela === 'inicio'">
+    <span class="selo"><i class="fas fa-hand-sparkles"></i> Primeiros passos</span>
+    <h1>Vamos aprender juntos?</h1>
+    <p class="lead">
+      São só <strong>3 tarefas</strong>. Eu faço uma pergunta por vez, você responde e toca em <strong>OK</strong>.
+      Leva uns 3 minutos e tudo o que você cadastrar já fica valendo.
+    </p>
+
+    <div class="progresso-geral" *ngIf="!carregando">
+      <div class="barra"><div class="barra-cheia" [style.width.%]="(totalFeitas / 3) * 100"></div></div>
+      <span>{{ totalFeitas }} de 3 feitas</span>
+    </div>
+
+    <button type="button" class="btn-principal comecar" (click)="comecar()" [disabled]="carregando">
+      <ng-container *ngIf="totalFeitas === 0">Começar <i class="fas fa-arrow-right"></i></ng-container>
+      <ng-container *ngIf="totalFeitas > 0 && totalFeitas < 3">Continuar de onde parei <i class="fas fa-arrow-right"></i></ng-container>
+      <ng-container *ngIf="totalFeitas === 3">Ver o que fazer no dia a dia <i class="fas fa-arrow-right"></i></ng-container>
+    </button>
+
+    <ol class="tarefas">
+      <li *ngFor="let t of tarefas; let i = index">
+        <button
+          type="button"
+          class="tarefa"
+          [class.feita]="feita(t.id)"
+          [class.bloqueada]="bloqueada(t.id)"
+          [class.proxima]="proximaTarefa?.id === t.id"
+          [disabled]="bloqueada(t.id)"
+          (click)="abrirTarefa(t)"
+        >
+          <span class="tarefa-num">
+            <i *ngIf="feita(t.id)" class="fas fa-check"></i>
+            <span *ngIf="!feita(t.id)">{{ i + 1 }}</span>
+          </span>
+          <span class="tarefa-texto">
+            <strong>{{ t.titulo }}</strong>
+            <small *ngIf="!bloqueada(t.id)">{{ feita(t.id) ? 'Feito! Toque para fazer de novo.' : t.resumo }}</small>
+            <small *ngIf="bloqueada(t.id)">Primeiro faça as tarefas 1 e 2.</small>
+          </span>
+          <i class="fas tarefa-icone" [ngClass]="t.icone"></i>
+        </button>
+      </li>
+    </ol>
+
+    <div class="links-sair">
+      <button type="button" class="link" (click)="agoraNao()">Agora não</button>
+      <span aria-hidden="true">·</span>
+      <button type="button" class="link" (click)="naoMostrarMais()">Já sei usar, não mostrar mais</button>
+    </div>
+  </section>
+
+  <!-- ============ Uma pergunta por vez ============ -->
+  <section class="cartao" *ngIf="tela === 'pergunta'">
+    <header class="topo">
+      <button type="button" class="btn-voltar" (click)="voltar()" aria-label="Voltar"><i class="fas fa-arrow-left"></i></button>
+      <div class="topo-texto">
+        <span class="kicker">Tarefa {{ numeroTarefa }} de 3</span>
+        <strong>{{ tarefaAtual.titulo }}</strong>
+      </div>
+    </header>
+    <div class="barra fina"><div class="barra-cheia" [style.width.%]="percentual"></div></div>
+    <span class="passo">Pergunta {{ indice + 1 }} de {{ tarefaAtual.perguntas.length }}</span>
+
+    <form (ngSubmit)="ok()" novalidate>
+      <label class="pergunta" [attr.for]="'campo-' + pergunta.campo">{{ pergunta.titulo }}</label>
+      <p class="ajuda"><i class="fas fa-lightbulb"></i> {{ pergunta.ajuda }}</p>
+
+      <!-- Texto -->
+      <ng-container *ngIf="pergunta.tipo === 'texto'">
+        <input
+          #campo
+          class="entrada"
+          [id]="'campo-' + pergunta.campo"
+          [name]="pergunta.campo"
+          type="text"
+          autocomplete="off"
+          [placeholder]="pergunta.placeholder || ''"
+          [(ngModel)]="respostas[pergunta.campo]"
+          (ngModelChange)="erro = ''"
+        />
+        <div class="chips" *ngIf="pergunta.exemplos">
+          <span class="chips-label">Exemplos:</span>
+          <button type="button" class="chip" *ngFor="let e of pergunta.exemplos" (click)="escolherExemplo(e)">{{ e }}</button>
+        </div>
+      </ng-container>
+
+      <!-- Categoria: escolher ou escrever -->
+      <ng-container *ngIf="pergunta.tipo === 'categoria'">
+        <div class="chips grandes">
+          <button
+            type="button"
+            class="chip"
+            *ngFor="let c of opcoesCategoria; trackBy: porNome"
+            [class.ativo]="categoriaSelecionada(c.nome)"
+            (click)="escolherCategoria(c)"
+          >
+            <i class="fas" [ngClass]="categoriaSelecionada(c.nome) ? 'fa-check-circle' : 'fa-tag'"></i> {{ c.nome }}
+          </button>
+        </div>
+        <span class="ou">ou escreva outro:</span>
+        <input
+          #campo
+          class="entrada"
+          [id]="'campo-' + pergunta.campo"
+          name="categoria"
+          type="text"
+          autocomplete="off"
+          [placeholder]="pergunta.placeholder || ''"
+          [(ngModel)]="respostas['categoria']"
+          (ngModelChange)="erro = ''"
+        />
+      </ng-container>
+
+      <!-- Dinheiro -->
+      <div class="com-prefixo" *ngIf="pergunta.tipo === 'dinheiro'">
+        <span class="prefixo">R$</span>
+        <input
+          #campo
+          class="entrada"
+          [id]="'campo-' + pergunta.campo"
+          [name]="pergunta.campo"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          [placeholder]="pergunta.placeholder || ''"
+          [(ngModel)]="respostas[pergunta.campo]"
+          (ngModelChange)="erro = ''"
+        />
+      </div>
+
+      <!-- Número inteiro com - e + -->
+      <div class="contador" *ngIf="pergunta.tipo === 'inteiro'">
+        <button type="button" class="contador-btn" (click)="mudarQuantidade(-1)" aria-label="Diminuir" *ngIf="tarefaAtual.id === 'venda'">−</button>
+        <input
+          #campo
+          class="entrada numero"
+          [id]="'campo-' + pergunta.campo"
+          [name]="pergunta.campo"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          [placeholder]="pergunta.placeholder || ''"
+          [(ngModel)]="respostas[pergunta.campo]"
+          (ngModelChange)="erro = ''"
+        />
+        <button type="button" class="contador-btn" (click)="mudarQuantidade(1)" aria-label="Aumentar" *ngIf="tarefaAtual.id === 'venda'">+</button>
+      </div>
+      <p class="info" *ngIf="tarefaAtual.id === 'venda' && pergunta.campo === 'quantidade' && produtoEscolhido">
+        {{ produtoEscolhido.nome }}: {{ produtoEscolhido.preco | currency: 'BRL' }} cada · {{ estoqueDisponivel }} em estoque
+        <br /><strong>Total: {{ totalVenda | currency: 'BRL' }}</strong>
+      </p>
+
+      <!-- CPF -->
+      <input
+        *ngIf="pergunta.tipo === 'cpf'"
+        #campo
+        class="entrada"
+        [id]="'campo-' + pergunta.campo"
+        name="cpf"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        [placeholder]="pergunta.placeholder || ''"
+        [(ngModel)]="respostas['cpf']"
+        (ngModelChange)="erro = ''; formatarCpf()"
+      />
+
+      <!-- Escolher produto -->
+      <div class="lista-escolha" *ngIf="pergunta.tipo === 'escolha-produto'">
+        <button
+          type="button"
+          class="opcao"
+          *ngFor="let p of produtos"
+          [class.ativo]="respostas['produto'] === p.id"
+          [class.sem-estoque]="p.quantidade < 1"
+          (click)="escolherProduto(p)"
+        >
+          <span class="opcao-avatar">{{ (p.nome || '?').charAt(0) | uppercase }}</span>
+          <span class="opcao-texto">
+            <strong>{{ p.nome }}</strong>
+            <small>{{ p.preco | currency: 'BRL' }} · {{ p.quantidade }} em estoque</small>
+          </span>
+          <i class="fas fa-check-circle marca"></i>
+        </button>
+        <p class="vazio" *ngIf="!produtos.length">Carregando produtos...</p>
+      </div>
+
+      <!-- Escolher cliente -->
+      <div class="lista-escolha" *ngIf="pergunta.tipo === 'escolha-cliente'">
+        <button
+          type="button"
+          class="opcao"
+          *ngFor="let c of clientes"
+          [class.ativo]="respostas['cliente'] === c.id"
+          (click)="escolherCliente(c)"
+        >
+          <span class="opcao-avatar">{{ (c.nome || '?').charAt(0) | uppercase }}</span>
+          <span class="opcao-texto"><strong>{{ c.nome }}</strong></span>
+          <i class="fas fa-check-circle marca"></i>
+        </button>
+        <p class="vazio" *ngIf="!clientes.length">Carregando clientes...</p>
+      </div>
+
+      <!-- Pagamento -->
+      <div class="pagamentos" *ngIf="pergunta.tipo === 'pagamento'">
+        <button
+          type="button"
+          class="pagamento"
+          *ngFor="let f of formasPagamento"
+          [class.ativo]="respostas['pagamento'] === f.value"
+          (click)="escolherPagamento(f.value)"
+        >
+          <i class="fas" [ngClass]="f.icone"></i>
+          {{ f.label }}
+        </button>
+      </div>
+
+      <p class="erro" *ngIf="erro" role="alert"><i class="fas fa-exclamation-circle"></i> {{ erro }}</p>
+
+      <div class="acoes">
+        <button type="submit" class="btn-principal" *ngIf="pergunta.tipo !== 'pagamento'">
+          OK <i class="fas fa-arrow-right"></i>
+        </button>
+        <button type="button" class="btn-secundario" *ngIf="pergunta.opcional" (click)="pular()">Pular</button>
+      </div>
+      <p class="dica-teclado" *ngIf="pergunta.tipo !== 'pagamento'">Dica: no computador, aperte <kbd>Enter</kbd> para OK.</p>
+    </form>
+  </section>
+
+  <!-- ============ Confira antes de salvar ============ -->
+  <section class="cartao" *ngIf="tela === 'conferir'">
+    <header class="topo">
+      <button type="button" class="btn-voltar" (click)="voltar()" aria-label="Voltar"><i class="fas fa-arrow-left"></i></button>
+      <div class="topo-texto">
+        <span class="kicker">Tarefa {{ numeroTarefa }} de 3</span>
+        <strong>{{ tarefaAtual.titulo }}</strong>
+      </div>
+    </header>
+    <div class="barra fina"><div class="barra-cheia" [style.width.%]="100"></div></div>
+
+    <h2 class="pergunta">Confira se está tudo certo</h2>
+    <p class="ajuda"><i class="fas fa-lightbulb"></i> Toque em uma linha para corrigir. Se estiver certo, toque em salvar.</p>
+
+    <div class="resumo" *ngIf="tarefaAtual.id === 'produto'">
+      <button type="button" (click)="corrigir('nome')"><span class="rotulo">Produto</span><span class="valor">{{ respostas['nome'] }}</span><i class="fas fa-pen"></i></button>
+      <button type="button" (click)="corrigir('categoria')"><span class="rotulo">Grupo</span><span class="valor">{{ respostas['categoria'] }}</span><i class="fas fa-pen"></i></button>
+      <button type="button" (click)="corrigir('preco')"><span class="rotulo">Preço de venda</span><span class="valor">{{ precoNumero | currency: 'BRL' }}</span><i class="fas fa-pen"></i></button>
+      <button type="button" (click)="corrigir('quantidade')"><span class="rotulo">Tem hoje</span><span class="valor">{{ respostas['quantidade'] }} unidades</span><i class="fas fa-pen"></i></button>
+      <button type="button" (click)="corrigir('minimo')"><span class="rotulo">Avisar quando sobrar</span><span class="valor">{{ respostas['minimo'] }} unidades</span><i class="fas fa-pen"></i></button>
+    </div>
+
+    <div class="resumo" *ngIf="tarefaAtual.id === 'cliente'">
+      <button type="button" (click)="corrigir('nome')"><span class="rotulo">Nome</span><span class="valor">{{ respostas['nome'] }}</span><i class="fas fa-pen"></i></button>
+      <button type="button" (click)="corrigir('cpf')"><span class="rotulo">CPF</span><span class="valor">{{ respostas['cpf'] }}</span><i class="fas fa-pen"></i></button>
+      <button type="button" (click)="corrigir('endereco')"><span class="rotulo">Endereço</span><span class="valor">{{ respostas['endereco'] || 'Não informado' }}</span><i class="fas fa-pen"></i></button>
+    </div>
+
+    <div class="frase-venda" *ngIf="tarefaAtual.id === 'venda'">
+      <p>
+        <strong>{{ clienteEscolhido?.nome }}</strong> comprou
+        <strong>{{ respostas['quantidade'] }} × {{ produtoEscolhido?.nome }}</strong>
+        e pagou com <strong>{{ pagamentoEscolhido }}</strong>.
+      </p>
+      <span class="total">{{ totalVenda | currency: 'BRL' }}</span>
+      <div class="resumo">
+        <button type="button" (click)="corrigir('produto')"><span class="rotulo">Produto</span><span class="valor">{{ produtoEscolhido?.nome }}</span><i class="fas fa-pen"></i></button>
+        <button type="button" (click)="corrigir('cliente')"><span class="rotulo">Cliente</span><span class="valor">{{ clienteEscolhido?.nome }}</span><i class="fas fa-pen"></i></button>
+        <button type="button" (click)="corrigir('quantidade')"><span class="rotulo">Quantidade</span><span class="valor">{{ respostas['quantidade'] }}</span><i class="fas fa-pen"></i></button>
+        <button type="button" (click)="corrigir('pagamento')"><span class="rotulo">Pagamento</span><span class="valor">{{ pagamentoEscolhido }}</span><i class="fas fa-pen"></i></button>
+      </div>
+    </div>
+
+    <p class="erro" *ngIf="erro" role="alert"><i class="fas fa-exclamation-circle"></i> {{ erro }}</p>
+
+    <div class="acoes">
+      <button type="button" class="btn-principal sucesso" (click)="salvar()" [disabled]="salvando">
+        <ng-container *ngIf="!salvando">
+          <i class="fas fa-check"></i>
+          {{ tarefaAtual.id === 'venda' ? 'Registrar venda' : tarefaAtual.id === 'produto' ? 'Salvar produto' : 'Salvar cliente' }}
+        </ng-container>
+        <ng-container *ngIf="salvando"><i class="fas fa-spinner fa-spin"></i> Salvando...</ng-container>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============ Tarefa feita ============ -->
+  <section class="cartao feito" *ngIf="tela === 'feito'">
+    <div class="festa" aria-hidden="true"><i class="fas fa-check"></i></div>
+    <h1>{{ mensagemFeito }}</h1>
+    <p class="lead">{{ detalheFeito }}</p>
+    <div class="progresso-geral">
+      <div class="barra"><div class="barra-cheia" [style.width.%]="(totalFeitas / 3) * 100"></div></div>
+      <span>{{ totalFeitas }} de 3 feitas</span>
+    </div>
+    <button type="button" class="btn-principal" (click)="continuarDepoisDeFeito()">
+      <ng-container *ngIf="proximaTarefa">Próxima: {{ proximaTarefa.titulo.toLowerCase() }} <i class="fas fa-arrow-right"></i></ng-container>
+      <ng-container *ngIf="!proximaTarefa">Concluir <i class="fas fa-flag-checkered"></i></ng-container>
+    </button>
+    <button type="button" class="link" (click)="tela = 'inicio'">Ver as tarefas</button>
+  </section>
+
+  <!-- ============ Fim ============ -->
+  <section class="cartao feito" *ngIf="tela === 'fim'">
+    <div class="festa" aria-hidden="true"><i class="fas fa-trophy"></i></div>
+    <h1>Pronto, você já sabe o básico!</h1>
+    <p class="lead">No dia a dia, é só isto:</p>
+    <ul class="dia-a-dia">
+      <li>
+        <span class="icone tom-verde"><i class="fas fa-truck"></i></span>
+        <span><strong>Chegou mercadoria?</strong> Vá em <a routerLink="/dashboard/produtos">Produtos</a> e toque em <em>Entrada</em> no produto.</span>
+      </li>
+      <li>
+        <span class="icone tom-roxo"><i class="fas fa-cash-register"></i></span>
+        <span><strong>Vendeu?</strong> Vá em <a routerLink="/dashboard/pedidos-venda">Vendas</a> e toque em <em>Novo Pedido</em>. O estoque baixa sozinho.</span>
+      </li>
+      <li>
+        <span class="icone tom-vermelho"><i class="fas fa-bell"></i></span>
+        <span><strong>Está acabando?</strong> O <a routerLink="/dashboard/inicio">Início</a> avisa quando um produto chega no mínimo.</span>
+      </li>
+      <li>
+        <span class="icone tom-azul"><i class="fas fa-chart-bar"></i></span>
+        <span><strong>Quer ver como vai o negócio?</strong> O <a routerLink="/dashboard/inicio">Início</a> mostra o faturamento, e <a routerLink="/dashboard/relatorios">Relatórios</a> tem os detalhes.</span>
+      </li>
+    </ul>
+    <button type="button" class="btn-principal" (click)="irParaInicio()">Ir para o início <i class="fas fa-arrow-right"></i></button>
+    <p class="nota">Este guia continua no menu, em <strong>Primeiros passos</strong>, se quiser rever.</p>
+  </section>
+</div>
