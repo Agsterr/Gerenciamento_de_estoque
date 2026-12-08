@@ -371,3 +371,75 @@
   .rank-bar { background: linear-gradient(90deg, #38bdf8, #4f46e5); border-radius: 999px; }
   .rank-bar.estoque { background: linear-gradient(90deg, #f0abfc, #7c3aed); }
 }
+
+/* Cartão "Primeiros passos" */
+.guia-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 8px 0 18px;
+  padding: 16px 18px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, #eff6ff 0%, #f0fdf4 100%);
+  border: 1px solid #bfdbfe;
+  box-shadow: var(--shadow-card);
+}
+.guia-card-icone {
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--brand-600);
+  color: #fff;
+  font-size: 1.3rem;
+}
+.guia-card-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  strong { color: var(--ink-900); font-size: 1.05rem; }
+  span { color: var(--ink-700); font-size: 0.92rem; }
+}
+.guia-card-barra {
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: #dbeafe;
+  overflow: hidden;
+  div { height: 100%; border-radius: inherit; background: #22c55e; }
+}
+.guia-card-acoes {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.guia-card-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: var(--brand-600);
+  color: #fff !important;
+  font-weight: 700;
+  white-space: nowrap;
+  &:hover { background: var(--brand-700); }
+}
+.guia-card-fechar {
+  border: none;
+  background: none;
+  color: var(--ink-500);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .guia-card { flex-wrap: wrap; padding: 14px; }
+  .guia-card-acoes { width: 100%; }
+}

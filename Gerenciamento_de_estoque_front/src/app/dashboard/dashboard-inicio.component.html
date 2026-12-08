@@ -1,3 +1,16 @@
+<section class="guia-card" *ngIf="guia" aria-label="Primeiros passos">
+  <div class="guia-card-icone"><i class="fas fa-hand-sparkles"></i></div>
+  <div class="guia-card-texto">
+    <strong>Primeiros passos: {{ guiaFeitas }} de 3 feitos</strong>
+    <span>Eu te mostro como cadastrar um produto, um cliente e fazer uma venda.</span>
+    <div class="guia-card-barra"><div [style.width.%]="(guiaFeitas / 3) * 100"></div></div>
+  </div>
+  <div class="guia-card-acoes">
+    <a routerLink="/dashboard/primeiros-passos" class="guia-card-btn">Continuar <i class="fas fa-arrow-right"></i></a>
+    <button type="button" class="guia-card-fechar" (click)="dispensarGuia()">Não mostrar mais</button>
+  </div>
+</section>
+
 <div class="dashboard-inicio" *ngIf="!loading && resumo">
   <!-- Mobile: destaque com saudação e faturamento -->
   <section class="m-hero m-only" aria-label="Resumo do mês">

@@ -34,6 +34,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   ];
 
   readonly secondaryMenu: DashboardNavItem[] = [
+    { path: 'primeiros-passos', icon: 'fa-hand-sparkles', label: 'Primeiros passos' },
     { path: 'categorias', icon: 'fa-list-alt', label: 'Categorias' },
     { path: 'movimentacoes', icon: 'fa-exchange-alt', label: 'Movimentações' },
     { path: 'relatorios', icon: 'fa-chart-bar', label: 'Relatórios' },
@@ -54,6 +55,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private readonly titleByPath: Record<string, string> = {
     inicio: 'Início',
+    'primeiros-passos': 'Primeiros passos',
     produtos: 'Produtos',
     consumidores: 'Clientes',
     'pedidos-venda': 'Vendas',
@@ -86,8 +88,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const filterItem = (item: DashboardNavItem) => !(bypass && item.hideIfBypass);
     this.desktopMenu = [
       { path: 'inicio', icon: 'fa-chart-pie', label: 'Início' },
+      this.secondaryMenu[0],
       ...this.primaryMobile.filter((i) => i.path !== 'inicio'),
-      ...this.secondaryMenu.filter(filterItem),
+      ...this.secondaryMenu.slice(1).filter(filterItem),
     ];
   }
 
